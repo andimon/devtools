@@ -15,7 +15,7 @@ LATEX_PACKAGES=(texlive-latex-base texlive-latex-recommended texlive-latex-extra
 # EARLY_STEPS run before asdf and its tools, LATE_STEPS after.
 EARLY_STEPS=(system zsh)
 LATE_STEPS=(npm vscode sublime-merge gh 1password latex flatpak snap rpi-imager claude claude-desktop
-            docker kubectl helm terraform terragrunt aws)
+            docker docker-desktop kubectl helm terraform terragrunt aws)
 STEPS=("${EARLY_STEPS[@]}" "${LATE_STEPS[@]}")
 declare -A ENABLED
 for step in "${STEPS[@]}"; do ENABLED[$step]=1; done
@@ -448,17 +448,23 @@ EOF
     apt_install_or_upgrade claude-desktop claude-desktop
 }
 
-setup_docker() {
-    need_apt "install Docker manually" || return
-    apt_owns docker docker docker-ce || return
-    local keyring=/etc/apt/keyrings/docker.asc pkg user
-    ensure_apt_repo docker Docker docker https://download.docker.com/linux/ubuntu/gpg "$keyring" cat <<EOF
+# Docker's apt repository, used by Docker Engine and by Docker Desktop's dependencies.
+ensure_docker_repo() {
+    local label=$1 keyring=/etc/apt/keyrings/docker.asc
+    ensure_apt_repo "$label" Docker docker https://download.docker.com/linux/ubuntu/gpg "$keyring" cat <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
 Suites: $(os_codename)
 Components: stable
 Signed-By: $keyring
 EOF
+}
+
+setup_docker() {
+    need_apt "install Docker manually" || return
+    apt_owns docker docker docker-ce || return
+    local pkg user
+    ensure_docker_repo docker
     for pkg in "${DOCKER_PACKAGES[@]}"; do apt_install_or_upgrade docker "$pkg"; done
 
     user=$(id -un)
@@ -466,6 +472,31 @@ EOF
         log "[docker] adding $user to the docker group (takes effect at next login)"
         as_root usermod -aG docker "$user"
     fi
+}
+
+setup_docker_desktop() {
+    # Docker publishes Desktop only as a .deb download; its dependencies (docker-ce-cli) come from Docker's apt repo.
+    need_apt "install Docker Desktop manually" || return
+    local base sum cache tmp deb
+    deb=docker-desktop-$(cpu_arch).deb
+    base="https://desktop.docker.com/linux/main/$(cpu_arch)"
+    # checksums.txt describes the latest .deb, so a matching checksum of the last install means up to date.
+    cache="${XDG_CACHE_HOME:-$HOME/.cache}/devtools/docker-desktop.sha256"
+    sum=$(curl -fsSL "$base/checksums.txt" | grep " \*$deb\$") || die "[docker-desktop] no checksum for $deb"
+    if dpkg -s docker-desktop >/dev/null 2>&1 && [ "$(cat "$cache" 2>/dev/null)" = "$sum" ]; then
+        log "[docker-desktop] $(dpkg-query -W -f='${Version}' docker-desktop) is up to date"
+        return
+    fi
+    ensure_docker_repo docker-desktop
+    log "[docker-desktop] downloading the latest release"
+    tmp=$(mktemp -d)
+    curl -fsSL -o "$tmp/$deb" "$base/$deb"
+    (cd "$tmp" && echo "$sum" | sha256sum -c --quiet) || die "[docker-desktop] checksum mismatch"
+    chmod 0755 "$tmp"
+    as_root apt-get install -y "$tmp/$deb"
+    rm -rf "$tmp"
+    mkdir -p "${cache%/*}"
+    echo "$sum" > "$cache"
 }
 
 setup_kubectl() {

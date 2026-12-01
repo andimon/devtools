@@ -47,6 +47,7 @@ Purpose: keeping my devtools consistent across Ubuntu machines.
     <td align="center" width="120"><img src="https://cdn.simpleicons.org/obsidian" width="48" height="48" alt="Obsidian"><br>Obsidian</td>
     <td align="center" width="120"><img src="https://cdn.simpleicons.org/raspberrypi" width="48" height="48" alt="Raspberry Pi Imager"><br>Raspberry Pi Imager</td>
     <td align="center" width="120"><img src="https://cdn.simpleicons.org/rust/000000/white" width="48" height="48" alt="Rust"><br>Rust</td>
+    <td align="center" width="120"><img src="https://cdn.simpleicons.org/docker" width="48" height="48" alt="Docker Desktop"><br>Docker Desktop</td>
   </tr>
 </table>
 
@@ -77,6 +78,7 @@ The script will:
 - Install [Claude Code](https://claude.com/claude-code) with its official installer, or update it if it is already installed that way (a copy installed some other way is left alone).
 - Install the [Claude desktop app](https://claude.ai/download) from Anthropic's apt repository, or upgrade it if it is already installed.
 - Install Docker Engine with Buildx and Compose from Docker's apt repository, or upgrade them, and add you to the `docker` group (takes effect at your next login).
+- Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/linux/) from Docker's own `.deb`, after checking its checksum, or reinstall it when Docker publishes a new build.
 - Install `kubectl` from the Kubernetes apt repository for the current stable minor release, moving to the next minor when one is out.
 - Install [Helm](https://helm.sh) from the Helm apt repository and Terraform from the HashiCorp apt repository, or upgrade them.
 - Install the latest [Terragrunt](https://terragrunt.gruntwork.io) release binary from GitHub into `~/.local/bin`, after checking its checksum.

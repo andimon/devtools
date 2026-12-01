@@ -72,6 +72,7 @@ jobs:
           check claude-desktop dpkg-query -W claude-desktop
           check docker         docker --version
           check compose        docker compose version
+          check docker-desktop dpkg -s docker-desktop
           check kubectl        kubectl version --client
           check helm           helm version
           check terraform      terraform version
