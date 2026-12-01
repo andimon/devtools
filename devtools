@@ -14,7 +14,7 @@ LATEX_PACKAGES=(texlive-latex-base texlive-latex-recommended texlive-latex-extra
 # Optional steps, each skippable with --no-<step> and run by setup_<step> (dashes become underscores).
 # EARLY_STEPS run before asdf and its tools, LATE_STEPS after.
 EARLY_STEPS=(system zsh)
-LATE_STEPS=(npm vscode sublime-merge gh 1password latex flatpak snap rpi-imager claude claude-desktop
+LATE_STEPS=(npm vscode sublime-merge gh 1password latex flatpak snap rpi-imager claude claude-desktop hermes
             docker docker-desktop kubectl helm terraform terragrunt aws)
 STEPS=("${EARLY_STEPS[@]}" "${LATE_STEPS[@]}")
 declare -A ENABLED
@@ -400,6 +400,20 @@ setup_claude() {
     else
         log "[claude] installing"
         run_remote_script https://claude.ai/install.sh bash </dev/null
+    fi
+}
+
+setup_hermes() {
+    # The official installer keeps a git checkout in ~/.hermes/hermes-agent and links `hermes` into ~/.local/bin.
+    local bin="$HOME/.hermes/hermes-agent/.hermes/bin/hermes"
+    if [ -x "$bin" ]; then
+        log "[hermes] installed, checking for updates"
+        "$bin" update </dev/null || warn "[hermes] update failed, continuing"
+    elif have hermes; then
+        warn "[hermes] managed elsewhere ($(command -v hermes)), not touching it"
+    else
+        log "[hermes] installing (run 'hermes setup' afterwards to add API keys)"
+        run_remote_script https://hermes-agent.nousresearch.com/install.sh bash --skip-setup </dev/null
     fi
 }
 

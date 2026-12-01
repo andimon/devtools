@@ -70,6 +70,7 @@ jobs:
           check postman        snap list postman
           check rpi-imager     dpkg -s rpi-imager
           check claude-desktop dpkg-query -W claude-desktop
+          check hermes         hermes --version
           check docker         docker --version
           check compose        docker compose version
           check docker-desktop dpkg -s docker-desktop

@@ -49,6 +49,9 @@ Purpose: keeping my devtools consistent across Ubuntu machines.
     <td align="center" width="120"><img src="https://cdn.simpleicons.org/rust/000000/white" width="48" height="48" alt="Rust"><br>Rust</td>
     <td align="center" width="120"><img src="https://cdn.simpleicons.org/docker" width="48" height="48" alt="Docker Desktop"><br>Docker Desktop</td>
   </tr>
+  <tr>
+    <td align="center" width="120"><b><code>Hermes Agent</code></b></td>
+  </tr>
 </table>
 
 To set up tools:
@@ -76,6 +79,7 @@ The script will:
 - Install [Postman](https://www.postman.com) from the Snap Store, or refresh it if it is already installed.
 - Install [Raspberry Pi Imager](https://www.raspberrypi.com/software/) from Raspberry Pi's own `.deb` on GitHub, after checking its checksum, or upgrade it when a newer release is out.
 - Install [Claude Code](https://claude.com/claude-code) with its official installer, or update it if it is already installed that way (a copy installed some other way is left alone).
+- Install [Hermes Agent](https://hermes-agent.nousresearch.com) with its official installer, or update it if it is already installed that way (a copy installed some other way is left alone). Run `hermes setup` afterwards to add your API keys.
 - Install the [Claude desktop app](https://claude.ai/download) from Anthropic's apt repository, or upgrade it if it is already installed.
 - Install Docker Engine with Buildx and Compose from Docker's apt repository, or upgrade them, and add you to the `docker` group (takes effect at your next login).
 - Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/linux/) from Docker's own `.deb`, after checking its checksum, or reinstall it when Docker publishes a new build.
