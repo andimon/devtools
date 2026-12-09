@@ -86,3 +86,14 @@ The script will:
 - Leave alone any of the tools above (Docker, kubectl, Helm, Terraform, Terragrunt, AWS CLI, npm packages) that are already installed some other way.
 - Skip anything that is already installed and up to date, so it is safe to run again.
 - Print the versions that are now active when it finishes.
+
+## Working on this repo
+
+To lint the scripts and build `docs/devtools.pdf` without installing `shellcheck` or LaTeX locally, run the tasks in a container with Docker Compose (the image is built from `docker/dev.Dockerfile` on first use):
+
+```
+scripts/dev-compose lint    # shellcheck the scripts
+scripts/dev-compose docs    # build docs/devtools.pdf
+scripts/dev-compose check   # both
+scripts/dev-compose shell   # a shell with the tools
+```

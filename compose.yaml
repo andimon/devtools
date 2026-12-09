@@ -1,0 +1,14 @@
+# Dev environment for this repo: run it through scripts/dev-compose.
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: docker/dev.Dockerfile
+    image: devtools-dev
+    # Run as you, so files written to the repo (docs/devtools.pdf) stay yours.
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      HOME: /tmp
+    working_dir: /repo
+    volumes:
+      - .:/repo

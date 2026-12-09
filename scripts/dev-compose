@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Run this repo's development tasks in a container with Docker Compose, so shellcheck
+# and LaTeX do not need to be installed on this machine.
+set -euo pipefail
+
+usage() {
+    cat <<'USAGE'
+Usage: scripts/dev-compose <task>
+
+Tasks:
+  lint    run shellcheck on the scripts
+  docs    build docs/devtools.pdf from docs/devtools.tex
+  check   lint, then docs
+  shell   open a shell in the dev container
+USAGE
+}
+
+cd "$(dirname "$0")/.."
+# compose.yaml runs the container as you, so files it writes stay yours.
+export UID
+GID=$(id -g)
+export GID
+
+run() { docker compose run --rm --build dev "$@"; }
+
+lint() { run shellcheck devtools scripts/dev-compose; }
+docs() {
+    run sh -c 'latexmk -pdf -outdir=docs -interaction=nonstopmode -halt-on-error docs/devtools.tex \
+        && latexmk -c -outdir=docs docs/devtools.tex && rm -f docs/devtools.out'
+}
+
+case "${1:-}" in
+    lint)  lint ;;
+    docs)  docs ;;
+    check) lint && docs ;;
+    shell) run bash ;;
+    -h|--help) usage ;;
+    *) usage >&2; exit 1 ;;
+esac
