@@ -1,17 +1,29 @@
 #!/usr/bin/env bash
 # Run this repo's development tasks in a container with Docker Compose, so shellcheck
-# and LaTeX do not need to be installed on this machine.
+# and LaTeX do not need to be installed on this machine, and start or stop the local
+# development services defined in compose.yaml.
 set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-Usage: scripts/dev-compose <task>
+Usage: scripts/dev-compose <task> [args]
 
-Tasks:
-  lint    run shellcheck on the scripts
-  docs    build docs/devtools.pdf from docs/devtools.tex
-  check   lint, then docs
-  shell   open a shell in the dev container
+Repo tasks (in the dev container):
+  lint                 run shellcheck on the scripts
+  docs                 build docs/devtools.pdf from docs/devtools.tex
+  check                lint, then docs
+  shell                open a shell in the dev container
+
+Services:
+  up <name>...         start services in the background; a name is a service or a group
+  down                 stop all services (data is kept)
+  reset                stop all services and delete their data
+  ps                   list running services
+  logs [service]       follow the logs
+
+Services: postgres redis mongo clickhouse elasticsearch kibana rabbitmq kafka
+          keycloak otel-collector prometheus
+Groups:   db search messaging auth observability all
 USAGE
 }
 
@@ -29,7 +41,27 @@ docs() {
         && latexmk -c -outdir=docs docs/devtools.tex && rm -f docs/devtools.out'
 }
 
-case "${1:-}" in
+# Start the services or groups named in $@: each name is a profile in compose.yaml.
+up() {
+    [ "$#" -gt 0 ] || { usage >&2; exit 1; }
+    local args=() name known
+    known=$(docker compose config --profiles)
+    for name; do
+        grep -qx -- "$name" <<<"$known" || { echo "unknown service or group: $name" >&2; usage >&2; exit 1; }
+        args+=(--profile "$name")
+    done
+    docker compose "${args[@]}" up -d
+    docker compose "${args[@]}" ps
+}
+
+task=${1:-}
+[ "$#" -gt 0 ] && shift
+case "$task" in
+    up)    up "$@" ;;
+    down)  docker compose --profile all down ;;
+    reset) docker compose --profile all down --volumes ;;
+    ps)    docker compose --profile all ps ;;
+    logs)  docker compose --profile all logs -f "$@" ;;
     lint)  lint ;;
     docs)  docs ;;
     check) lint && docs ;;
