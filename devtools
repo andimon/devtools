@@ -5,7 +5,7 @@ ASDF_TOOLS=(erlang elixir python nodejs rust)
 ALL_TOOLS=("${ASDF_TOOLS[@]}")
 FLATPAK_APPS=(com.bambulab.BambuStudio com.todoist.Todoist org.freecad.FreeCAD md.obsidian.Obsidian)
 # Global npm packages, installed into the asdf Node.js.
-NPM_PACKAGES=(pnpm typescript wrangler)
+NPM_PACKAGES=(pnpm typescript wrangler product-doc)
 SNAP_APPS=(postman)
 DOCKER_PACKAGES=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
 # pdflatex plus the packages docs/devtools.tex needs (tikz, listings, booktabs, enumitem, lmodern).
@@ -14,7 +14,7 @@ LATEX_PACKAGES=(texlive-latex-base texlive-latex-recommended texlive-latex-extra
 # Optional steps, each skippable with --no-<step> and run by setup_<step> (dashes become underscores).
 # EARLY_STEPS run before asdf and its tools, LATE_STEPS after.
 EARLY_STEPS=(system zsh)
-LATE_STEPS=(npm vscode sublime-merge gh 1password latex flatpak snap rpi-imager claude claude-desktop hermes
+LATE_STEPS=(npm productdoc-skill vscode sublime-merge gh 1password latex flatpak snap rpi-imager claude claude-desktop hermes
             docker docker-desktop kubectl helm terraform terragrunt aws)
 STEPS=("${EARLY_STEPS[@]}" "${LATE_STEPS[@]}")
 declare -A ENABLED
@@ -432,6 +432,14 @@ setup_npm() {
         npm install -g --no-fund --no-audit "$pkg@latest"
     done
     asdf reshim nodejs >/dev/null 2>&1 || true
+}
+
+setup_productdoc_skill() {
+    # The coding agent skill that drives the product-doc CLI (https://productdoc.dev), installed for the user.
+    have npx || { warn "[productdoc-skill] npx not found (is nodejs in ASDF_TOOLS?), skipping"; return; }
+    log "[productdoc-skill] installing or updating"
+    npx -y skills@latest add tanishqkancharla/productdoc --skill generate-product-doc \
+        --global --agent claude-code --yes </dev/null
 }
 
 setup_snap() {
