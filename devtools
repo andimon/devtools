@@ -84,7 +84,7 @@ latest_github_tag() {
 }
 
 # Fail (with a warning) when CMD is on PATH but not from deb PKG, so a copy installed
-# some other way is left alone: `apt_owns LABEL CMD PKG || return`
+# some other way is left alone: `apt_owns LABEL CMD PKG || return 0`
 apt_owns() {
     local label=$1 cmd=$2 pkg=$3
     if have "$cmd" && ! dpkg -s "$pkg" >/dev/null 2>&1; then
@@ -98,7 +98,7 @@ as_root() {
     if [ "$EUID" -eq 0 ]; then "$@"; else sudo "$@"; fi
 }
 
-# Warn and return non-zero when apt-get is unavailable: `need_apt "msg" || return`
+# Warn and return non-zero when apt-get is unavailable: `need_apt "msg" || return 0`
 need_apt() { have apt-get || { warn "apt-get not found, $1"; return 1; }; }
 
 apt_update() { as_root apt-get update -qq; }
@@ -142,7 +142,7 @@ run_remote_script() {
 }
 
 setup_system() {
-    need_apt "skipping system build deps" || return
+    need_apt "skipping system build deps" || return 0
     log "Installing build dependencies (apt)"
     apt_update
     as_root apt-get install -y --no-install-recommends \
@@ -154,7 +154,7 @@ setup_system() {
 }
 
 setup_zsh() {
-    need_apt "install zsh manually" || return
+    need_apt "install zsh manually" || return 0
     apt_update
     apt_install_or_upgrade zsh zsh
 
@@ -281,7 +281,7 @@ report_asdf() {
 }
 
 setup_vscode() {
-    need_apt "install VS Code manually" || return
+    need_apt "install VS Code manually" || return 0
     local keyring=/usr/share/keyrings/microsoft.gpg
     ensure_apt_repo vscode Microsoft vscode https://packages.microsoft.com/keys/microsoft.asc "$keyring" "gpg --dearmor" <<EOF
 Types: deb
@@ -295,7 +295,7 @@ EOF
 }
 
 setup_sublime_merge() {
-    need_apt "install Sublime Merge manually" || return
+    need_apt "install Sublime Merge manually" || return 0
     local keyring=/etc/apt/keyrings/sublimehq-pub.asc
     ensure_apt_repo sublime-merge "Sublime HQ" sublime-text https://download.sublimetext.com/sublimehq-pub.gpg "$keyring" cat <<EOF
 Types: deb
@@ -307,7 +307,7 @@ EOF
 }
 
 setup_gh() {
-    need_apt "install the GitHub CLI manually" || return
+    need_apt "install the GitHub CLI manually" || return 0
     local keyring=/etc/apt/keyrings/githubcli-archive-keyring.gpg
     ensure_apt_repo gh GitHub github-cli https://cli.github.com/packages/githubcli-archive-keyring.gpg "$keyring" cat <<EOF
 Types: deb
@@ -320,7 +320,7 @@ EOF
 }
 
 setup_1password() {
-    need_apt "install 1Password manually" || return
+    need_apt "install 1Password manually" || return 0
     # 1Password's apt repository only ships amd64 builds.
     [ "$(dpkg --print-architecture)" = amd64 ] || { warn "[1password] no apt package for $(dpkg --print-architecture), skipping"; return; }
     local keyring=/usr/share/keyrings/1password-archive-keyring.gpg
@@ -337,14 +337,14 @@ EOF
 }
 
 setup_latex() {
-    need_apt "install TeX Live manually" || return
+    need_apt "install TeX Live manually" || return 0
     apt_update
     local pkg
     for pkg in "${LATEX_PACKAGES[@]}"; do apt_install_or_upgrade latex "$pkg"; done
 }
 
 setup_flatpak() {
-    need_apt "install flatpak manually" || return
+    need_apt "install flatpak manually" || return 0
     if ! have flatpak; then
         log "[flatpak] installing"
         as_root apt-get install -y flatpak
@@ -367,8 +367,8 @@ setup_flatpak() {
 
 setup_rpi_imager() {
     # Raspberry Pi publishes its own .deb on GitHub; the Flathub and Snap Store builds are community ones.
-    need_apt "install Raspberry Pi Imager manually" || return
-    apt_owns rpi-imager rpi-imager rpi-imager || return
+    need_apt "install Raspberry Pi Imager manually" || return 0
+    apt_owns rpi-imager rpi-imager rpi-imager || return 0
     local latest current="" deb base tmp
     latest=$(latest_github_tag raspberrypi/rpi-imager)
     [ -n "$latest" ] || die "[rpi-imager] could not determine latest release"
@@ -457,7 +457,7 @@ setup_snap() {
 }
 
 setup_claude_desktop() {
-    need_apt "install the Claude desktop app manually" || return
+    need_apt "install the Claude desktop app manually" || return 0
     local keyring=/usr/share/keyrings/claude-desktop-archive-keyring.asc
     ensure_apt_repo claude-desktop Anthropic claude-desktop https://downloads.claude.ai/claude-desktop/key.asc "$keyring" cat <<EOF
 Types: deb
@@ -483,8 +483,8 @@ EOF
 }
 
 setup_docker() {
-    need_apt "install Docker manually" || return
-    apt_owns docker docker docker-ce || return
+    need_apt "install Docker manually" || return 0
+    apt_owns docker docker docker-ce || return 0
     local pkg user
     ensure_docker_repo docker
     for pkg in "${DOCKER_PACKAGES[@]}"; do apt_install_or_upgrade docker "$pkg"; done
@@ -498,7 +498,7 @@ setup_docker() {
 
 setup_docker_desktop() {
     # Docker publishes Desktop only as a .deb download; its dependencies (docker-ce-cli) come from Docker's apt repo.
-    need_apt "install Docker Desktop manually" || return
+    need_apt "install Docker Desktop manually" || return 0
     local base sum cache tmp deb
     deb=docker-desktop-$(cpu_arch).deb
     base="https://desktop.docker.com/linux/main/$(cpu_arch)"
@@ -522,8 +522,8 @@ setup_docker_desktop() {
 }
 
 setup_kubectl() {
-    need_apt "install kubectl manually" || return
-    apt_owns kubectl kubectl kubectl || return
+    need_apt "install kubectl manually" || return 0
+    apt_owns kubectl kubectl kubectl || return 0
     # pkgs.k8s.io has one repository per minor release, so follow the current stable minor.
     local minor keyring=/etc/apt/keyrings/kubernetes-apt-keyring.gpg list=/etc/apt/sources.list.d/kubernetes
     minor=$(curl -fsSL https://dl.k8s.io/release/stable.txt | cut -d. -f1,2)
@@ -542,8 +542,8 @@ EOF
 }
 
 setup_helm() {
-    need_apt "install Helm manually" || return
-    apt_owns helm helm helm || return
+    need_apt "install Helm manually" || return 0
+    apt_owns helm helm helm || return 0
     local keyring=/usr/share/keyrings/helm.gpg
     ensure_apt_repo helm Helm helm-stable-debian https://packages.buildkite.com/helm-linux/helm-debian/gpgkey "$keyring" "gpg --dearmor" <<EOF
 Types: deb
@@ -556,8 +556,8 @@ EOF
 }
 
 setup_terraform() {
-    need_apt "install Terraform manually" || return
-    apt_owns terraform terraform terraform || return
+    need_apt "install Terraform manually" || return 0
+    apt_owns terraform terraform terraform || return 0
     local keyring=/usr/share/keyrings/hashicorp-archive-keyring.gpg
     ensure_apt_repo terraform HashiCorp hashicorp https://apt.releases.hashicorp.com/gpg "$keyring" "gpg --dearmor" <<EOF
 Types: deb
