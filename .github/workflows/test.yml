@@ -56,6 +56,7 @@ jobs:
           check typescript     tsc --version
           check wrangler       wrangler --version
           check product-doc    product-doc --version
+          check n8n            n8n --version
           check productdoc-skill test -f "$HOME/.claude/skills/generate-product-doc/SKILL.md"
           check vscode         code --version
           check sublime-merge  sh -c 'dpkg-query -W sublime-merge && command -v smerge'
