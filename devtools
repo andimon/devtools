@@ -246,7 +246,8 @@ latest_version() {
         *)
             v=$(asdf latest "$tool") ;;
     esac
-    [ -n "$v" ] || die "could not resolve latest $tool"
+    # asdf can print a message instead of a version, e.g. when GitHub rate-limits a plugin's version list.
+    [[ "$v" =~ ^[0-9] ]] || die "could not resolve latest $tool"
     printf '%s\n' "$v"
 }
 
