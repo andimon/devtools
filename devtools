@@ -449,6 +449,7 @@ setup_n8n() {
     log "[n8n] installing or updating, on Node.js $version"
     PATH="$node:$PATH" "$node/npm" install -g --prefix "$prefix" --no-fund --no-audit --loglevel=error n8n@latest
     mkdir -p "$HOME/.local/bin"
+    # shellcheck disable=SC2016 # $PATH and $@ are for the launcher to expand, not this script.
     printf '#!/bin/sh\nPATH="%s:$PATH" exec "%s" "$@"\n' "$node" "$prefix/bin/n8n" > "$bin"
     chmod +x "$bin"
 }
