@@ -49,6 +49,7 @@
   </tr>
   <tr>
     <td align="center" width="120"><b><code>Hermes Agent</code></b></td>
+    <td align="center" width="120"><b><code>Productdoc</code></b></td>
   </tr>
 </table>
 
@@ -62,6 +63,8 @@ The script will:
 - Install the latest Erlang, then the latest Elixir that works with it, then the latest Python, Node.js and Rust (the Rust plugin installs the official toolchain from static.rust-lang.org, without rustup).
 - Set those versions as the default ones for your user.
 - Install pnpm, TypeScript and Cloudflare's Wrangler as global npm packages of that Node.js, or update them.
+- Install [n8n](https://n8n.io), the workflow automation tool, or update it, on its own Node.js 24 (under `~/.local/share/n8n`, run through `~/.local/bin/n8n`). It is not started for you.
+- Install the [Productdoc](https://productdoc.dev) CLI (`product-doc`) as a global npm package, and add its `generate-product-doc` agent skill with the [`skills`](https://github.com/vercel-labs/skills) installer, or update them.
 - Install VS Code from the Microsoft apt repository, or upgrade it if it is already installed.
 - Install Sublime Merge from the Sublime HQ apt repository, or upgrade it if it is already installed.
 - Install the [GitHub CLI](https://cli.github.com) (`gh`) from the GitHub apt repository, or upgrade it if it is already installed.

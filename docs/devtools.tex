@@ -157,9 +157,9 @@ Helper & What it does \\
 \cmd{cpu\_arch} & Prints the CPU architecture as Debian names it (\cmd{amd64} or \cmd{arm64}) and dies on anything else. \\
 \cmd{os\_codename} & Prints the Ubuntu release codename (for example \cmd{noble}), read from \cmd{/etc/os-release} in a subshell, for vendor repositories with one suite per release. \\
 \cmd{latest\_github\_tag} \textit{owner/repo} & Prints the tag of a GitHub project's latest release by following the \cmd{/releases/latest} redirect, so no API token is needed. \\
-\cmd{apt\_owns} \textit{label cmd pkg} & Warns and fails when \textit{cmd} is on \cmd{PATH} but the deb \textit{pkg} is not installed, i.e.\ the tool was installed some other way; used as \cmd{apt\_owns \ldots{} || return}. \\
+\cmd{apt\_owns} \textit{label cmd pkg} & Warns and fails when \textit{cmd} is on \cmd{PATH} but the deb \textit{pkg} is not installed, i.e.\ the tool was installed some other way; used as \cmd{apt\_owns \ldots{} || return 0}. \\
 \cmd{as\_root} \textit{cmd\ldots} & Runs the command directly when already root, otherwise through \cmd{sudo}. \\
-\cmd{need\_apt} \textit{msg} & Warns and fails when \cmd{apt-get} is missing; used as \cmd{need\_apt "\ldots" || return}. \\
+\cmd{need\_apt} \textit{msg} & Warns and fails when \cmd{apt-get} is missing; used as \cmd{need\_apt "\ldots" || return 0}. \\
 \cmd{apt\_update} & \cmd{apt-get update -qq} as root. \\
 \cmd{apt\_install\_or\_upgrade} & Installs a package, or runs \cmd{-{}-only-upgrade} if \cmd{dpkg} already knows it. \\
 \cmd{ensure\_apt\_repo} & Adds a vendor's signing key and a deb822 \cmd{.sources} file (read from stdin), unless a \cmd{.sources} or \cmd{.list} file with that name already exists, then refreshes apt. \\
@@ -184,7 +184,7 @@ package with \cmd{apt\_install\_or\_upgrade}:
 
 \begin{lstlisting}
 setup_example() {
-    need_apt "install example manually" || return
+    need_apt "install example manually" || return 0
     local keyring=/etc/apt/keyrings/example.gpg
     ensure_apt_repo example Vendor example \
         https://vendor.example/key.gpg "$keyring" cat <<EOF
@@ -272,7 +272,8 @@ The GitHub Actions workflow in \cmd{.github/workflows/test.yml} has two jobs:
   checks that every tool is installed and that this document builds with
   \cmd{latexmk}. The second run proves that re-running is safe. The workflow also
   runs weekly to catch upstream changes such as moved download URLs or rotated
-  signing keys.
+  signing keys. It passes its read-only token as \cmd{GITHUB\_API\_TOKEN}, so asdf plugins
+  that list versions through GitHub's API are not rate-limited.
 \end{description}
 
 \noindent To build this document locally:
