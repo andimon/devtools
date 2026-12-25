@@ -15,7 +15,7 @@ LATEX_PACKAGES=(texlive-latex-base texlive-latex-recommended texlive-latex-extra
 # EARLY_STEPS run before asdf and its tools, LATE_STEPS after.
 EARLY_STEPS=(system zsh)
 LATE_STEPS=(npm n8n productdoc-skill vscode sublime-merge gh 1password latex flatpak snap rpi-imager claude claude-desktop hermes
-            docker docker-desktop kubectl helm terraform terragrunt aws)
+            docker docker-desktop kubectl helm terraform terragrunt aws tailscale)
 STEPS=("${EARLY_STEPS[@]}" "${LATE_STEPS[@]}")
 # Steps that only install desktop apps, skipped by --headless.
 DESKTOP_STEPS=(vscode sublime-merge flatpak snap rpi-imager claude-desktop docker-desktop)
@@ -647,6 +647,27 @@ setup_aws() {
     unzip -q "$tmp/awscliv2.zip" -d "$tmp"
     as_root "$tmp/aws/install" --update
     rm -rf "$tmp"
+}
+
+setup_tailscale() {
+    # Only for Raspberry Pis: by the OS (Raspberry Pi OS has rpi-issue) or by the board, for other systems on a Pi.
+    if [ ! -f /etc/rpi-issue ] && ! grep -qsa 'Raspberry Pi' /proc/device-tree/model; then
+        log "[tailscale] not a Raspberry Pi, skipping"
+        return
+    fi
+    need_apt "install Tailscale manually" || return 0
+    apt_owns tailscale tailscale tailscale || return 0
+    local keyring=/usr/share/keyrings/tailscale-archive-keyring.gpg url
+    url="https://pkgs.tailscale.com/stable/$(os_family)"
+    ensure_apt_repo tailscale Tailscale tailscale "$url/$(os_codename).noarmor.gpg" "$keyring" cat <<EOF
+Types: deb
+URIs: $url
+Suites: $(os_codename)
+Components: main
+Signed-By: $keyring
+EOF
+    apt_install_or_upgrade tailscale tailscale
+    log "[tailscale] if this machine is not connected yet, run 'sudo tailscale up' to log in"
 }
 
 # Run each enabled step through its setup_<step> function.

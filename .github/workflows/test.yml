@@ -113,7 +113,9 @@ jobs:
             apt-get update -qq
             apt-get install -y -qq sudo curl ca-certificates
             useradd -m -s /bin/bash pi
-            echo "pi ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/pi'
+            echo "pi ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/pi
+            # Raspberry Pi OS has this file; the script uses it to recognise a Pi.
+            touch /etc/rpi-issue'
 
       - name: Headless run (fresh machine)
         run: |
@@ -156,6 +158,7 @@ jobs:
           check terragrunt     terragrunt --version
           check aws            aws --version
           check gh             gh --version
+          check tailscale      tailscale version
           for pkg in code sublime-merge claude-desktop rpi-imager docker-desktop; do
               check "$pkg" dpkg-query -W "$pkg"
           done
