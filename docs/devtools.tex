@@ -260,7 +260,10 @@ if zsh is installed, \cmd{\textasciitilde/.zshrc}. The marker check means the bl
   \cmd{asdf latest}; a tool gets its own \cmd{case} branch only when that picks the
   wrong version (for example to skip pre-releases, or to stay compatible with a
   runtime installed earlier in the same run).
-\item Install that version if it is not already installed.
+\item Install that version if it is not already installed. Python is unpacked from a prebuilt,
+  checksum-verified archive into the directory asdf uses for it, with its recorded compiler and
+  prefix corrected so that packages with C code build; if there is no such build, or
+  it does not run on the machine, asdf compiles it from source instead.
 \item Make it the user's default (\cmd{asdf set -{}-home}, or \cmd{asdf global} on old asdf)
   and refresh the shims.
 \end{enumerate}

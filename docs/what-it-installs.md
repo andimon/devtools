@@ -61,6 +61,7 @@ The script will:
 - Install [asdf](https://asdf-vm.com), the version manager, or update it if a newer version is out.
 - Add asdf to your `PATH` in `~/.bashrc` and `~/.zshrc` (only once).
 - Install the latest Erlang, then the latest Elixir that works with it, then the latest Python, Node.js and Rust (the Rust plugin installs the official toolchain from static.rust-lang.org, without rustup).
+- Install Python from [Astral's prebuilt builds](https://github.com/astral-sh/python-build-standalone) (the ones `uv` uses) after checking the checksum, or compile it from source when there is no build that runs on the machine.
 - Set those versions as the default ones for your user.
 - Install pnpm, TypeScript and Cloudflare's Wrangler as global npm packages of that Node.js, or update them.
 - Install [n8n](https://n8n.io), the workflow automation tool, or update it, on its own Node.js 24 (under `~/.local/share/n8n`, run through `~/.local/bin/n8n`). It is not started for you.

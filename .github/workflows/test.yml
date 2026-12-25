@@ -28,7 +28,7 @@ jobs:
           done
 
   install:
-    # Builds Erlang and Python from source (Rust is a prebuilt download), so this takes a while.
+    # Builds Erlang from source (Python and Rust are prebuilt downloads), so this takes a while.
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -55,6 +55,7 @@ jobs:
           check erlang         erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]), halt().'
           check elixir         elixir --version
           check python         python --version
+          check python-c-ext   sh -c 'python -m venv --clear /tmp/venv && /tmp/venv/bin/pip install -q --no-binary :all: markupsafe && /tmp/venv/bin/python -c "import markupsafe._speedups"'
           check nodejs         node --version
           check rust           rustc --version
           check cargo          cargo --version
@@ -136,6 +137,7 @@ jobs:
           check erlang         erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]), halt().'
           check elixir         elixir --version
           check python         python --version
+          check python-c-ext   sh -c 'python -m venv --clear /tmp/venv && /tmp/venv/bin/pip install -q --no-binary :all: markupsafe && /tmp/venv/bin/python -c "import markupsafe._speedups"'
           check nodejs         node --version
           check rust           rustc --version
           check pnpm           pnpm --version
