@@ -60,6 +60,7 @@ curl -fsSL https://raw.githubusercontent.com/andimon/devtools/main/devtools | ba
 \begin{lstlisting}
 ./devtools                 # everything
 ./devtools --no-<step>     # everything except <step>
+./devtools --headless      # everything except desktop apps
 ./devtools <tool> ...      # only the build deps and the named asdf tools
 ./devtools --help
 \end{lstlisting}
@@ -110,6 +111,7 @@ Variable & Meaning \\
 \cmd{EARLY\_STEPS} & Optional steps that run before asdf. \\
 \cmd{LATE\_STEPS} & Optional steps that run after the asdf tools. \\
 \cmd{STEPS} & Both lists joined; it drives \cmd{-{}-help} and the \cmd{-{}-no-}\textit{step} flags. \\
+\cmd{DESKTOP\_STEPS} & The steps that only install desktop apps, switched off by \cmd{-{}-headless}. \\
 \cmd{ENABLED} & Associative array, step name $\to$ 1 (run) or 0 (skip). Every step starts at 1. \\
 \bottomrule
 \end{tabularx}
@@ -128,6 +130,8 @@ Each argument is handled in one \cmd{case} statement:
 \begin{description}[style=nextline]
 \item[\cmd{-{}-no-}\textit{step}] Sets \cmd{ENABLED[}\textit{step}\cmd{]=0}. An unknown step
   (or an empty one, \cmd{-{}-no-}) is rejected with \cmd{unknown argument}.
+\item[\cmd{-{}-headless}] Switches off every step in \cmd{DESKTOP\_STEPS} and sets \cmd{HEADLESS=1},
+  which a step that installs both a desktop app and a command-line tool checks to leave out the app.
 \item[\cmd{-h}, \cmd{-{}-help}] Prints the usage line, built from \cmd{STEPS}, and exits.
 \item[\textit{tool}] Any other word must be one of \cmd{ALL\_TOOLS}; it is added to \cmd{SELECTED}.
 \end{description}
@@ -275,7 +279,8 @@ The GitHub Actions workflow in \cmd{.github/workflows/test.yml} has three jobs:
   checks that every tool is installed and that this document builds with
   \cmd{latexmk}. The second run proves that re-running is safe.
 \item[install-debian-arm] does the same, without building this document, in a Debian
-  container on an ARM64 runner, which stands in for 64-bit Raspberry Pi OS.
+  container on an ARM64 runner, which stands in for 64-bit Raspberry Pi OS. It starts with a
+  \cmd{-{}-headless} run and checks that no desktop app was installed.
 \end{description}
 
 \noindent The workflow also runs weekly to catch upstream changes such as moved download
@@ -295,7 +300,8 @@ latexmk -pdf docs/devtools.tex
   \cmd{latest\_version} only if \cmd{asdf latest} picks the wrong version.
 \item \textbf{Another item for an existing step}: add it to that step's data array.
 \item \textbf{A new optional step}: write a \cmd{setup\_}\textit{name} function using one
-  of the patterns above and add \textit{name} to \cmd{EARLY\_STEPS} or \cmd{LATE\_STEPS}.
+  of the patterns above and add \textit{name} to \cmd{EARLY\_STEPS} or \cmd{LATE\_STEPS}
+  (and to \cmd{DESKTOP\_STEPS} if it only installs a desktop app).
 \item \textbf{Always} add a check for it to the CI verify list.
 \end{itemize}
 

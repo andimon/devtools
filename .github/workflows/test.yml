@@ -115,7 +115,15 @@ jobs:
             useradd -m -s /bin/bash pi
             echo "pi ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/pi'
 
-      - name: First run (fresh machine)
+      - name: Headless run (fresh machine)
+        run: |
+          docker exec pi su pi -c './devtools --headless'
+          docker exec pi su pi -c '~/.asdf/shims/node --version && docker --version && kubectl version --client'
+          for pkg in code sublime-merge claude-desktop rpi-imager docker-desktop flatpak; do
+            if docker exec pi dpkg -s "$pkg" >/dev/null 2>&1; then echo "--headless installed $pkg"; exit 1; fi
+          done
+
+      - name: Full run (adds the desktop apps)
         run: docker exec pi su pi -c ./devtools
 
       - name: Verify everything is installed
