@@ -82,6 +82,7 @@ The script will:
 - Install [Helm](https://helm.sh) from the Helm apt repository and Terraform from the HashiCorp apt repository, or upgrade them.
 - Install the latest [Terragrunt](https://terragrunt.gruntwork.io) release binary from GitHub into `~/.local/bin`, after checking its checksum.
 - Install the [AWS CLI](https://aws.amazon.com/cli/) v2 with AWS's own installer, or update it.
+- With `--headless`, skip the desktop apps: VS Code, Sublime Merge, the Flatpak apps, Postman, Raspberry Pi Imager, the Claude desktop app, Docker Desktop and the 1Password app (its CLI is still installed).
 - Leave alone any of the tools above (Docker, kubectl, Helm, Terraform, Terragrunt, AWS CLI, npm packages) that are already installed some other way.
 - Skip anything that is already installed and up to date, so it is safe to run again.
 - Print the versions that are now active when it finishes.

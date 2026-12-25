@@ -16,6 +16,12 @@ One script that installs or updates my development tools on a fresh Ubuntu or Ra
 curl -fsSL https://raw.githubusercontent.com/andimon/devtools/main/devtools | bash
 ```
 
+On a machine without a desktop (a server, or a Raspberry Pi without a screen), skip the desktop apps:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/andimon/devtools/main/devtools | bash -s -- --headless
+```
+
 It prints the active versions when it finishes. [docs/what-it-installs.md](docs/what-it-installs.md) lists every step.
 
 ## Documentation
