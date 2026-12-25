@@ -69,9 +69,9 @@ The script will:
 - Install Sublime Merge from the Sublime HQ apt repository, or upgrade it if it is already installed.
 - Install the [GitHub CLI](https://cli.github.com) (`gh`) from the GitHub apt repository, or upgrade it if it is already installed.
 - Install [1Password](https://1password.com) and its CLI (`op`) from the 1Password apt repository (amd64 only), or upgrade them if already installed.
-- Install `pdflatex` and the LaTeX packages needed to build `docs/devtools.tex` (TeX Live from the Ubuntu repositories), or upgrade them if already installed.
-- Install Flatpak and the Flathub store if missing, then install Bambu Studio, Todoist, FreeCAD and Obsidian or update them.
-- Install [Postman](https://www.postman.com) from the Snap Store, or refresh it if it is already installed.
+- Install `pdflatex` and the LaTeX packages needed to build `docs/devtools.tex` (TeX Live from the Ubuntu or Debian repositories), or upgrade them if already installed.
+- Install Flatpak and the Flathub store if missing, then install Bambu Studio, Todoist, FreeCAD and Obsidian or update them (an app with no build for your CPU is skipped: Todoist is amd64 only).
+- Install [Postman](https://www.postman.com) from the Snap Store, or refresh it if it is already installed (skipped when `snapd` is missing, as on Raspberry Pi OS).
 - Install [Raspberry Pi Imager](https://www.raspberrypi.com/software/) from Raspberry Pi's own `.deb` on GitHub, after checking its checksum, or upgrade it when a newer release is out.
 - Install [Claude Code](https://claude.com/claude-code) with its official installer, or update it if it is already installed that way (a copy installed some other way is left alone).
 - Install [Hermes Agent](https://hermes-agent.nousresearch.com) with its official installer, or update it if it is already installed that way (a copy installed some other way is left alone). Run `hermes setup` afterwards to add your API keys.
