@@ -266,6 +266,44 @@ latest_version() {
     printf '%s\n' "$v"
 }
 
+# Prebuilt Pythons record the compiler (clang) and prefix (/install) of the machine that built them, which breaks
+# pip packages with C code. Point them at the system compiler and the real prefix: DIR is where the files are now,
+# PREFIX where they will end up.
+fix_python_build_config() {
+    local dir=$1 prefix=$2 q="[[:space:]'\"=]" e="[[:space:]'\"]"
+    sed -i -E \
+        -e "s#(^|$q)clang\+\+($e|\$)#\1c++\2#g" \
+        -e "s#(^|$q)clang($e|\$)#\1cc\2#g" \
+        -e "s#(^|$q)/install(/|$e|\$)#\1$prefix\2#g" \
+        "$dir"/lib/python3.*/_sysconfig* "$dir"/lib/python3.*/config-3.*/Makefile \
+        "$dir"/lib/pkgconfig/*.pc "$dir"/bin/python3.*-config
+}
+
+# Install a prebuilt Python (Astral's python-build-standalone, the builds uv uses) where asdf expects it.
+# Fails, leaving nothing behind, when there is no build for VERSION or it does not run here.
+install_prebuilt_python() {
+    local version=$1 dir="$ASDF_DATA_DIR/installs/python" repo=astral-sh/python-build-standalone arch tag base asset tmp
+    case "$(cpu_arch)" in amd64) arch=x86_64 ;; arm64) arch=aarch64 ;; esac
+    tag=$(latest_github_tag "$repo") && [ -n "$tag" ] || return 1
+    base="https://github.com/$repo/releases/download/$tag"
+    asset="cpython-$version+$tag-$arch-unknown-linux-gnu-install_only_stripped.tar.gz"
+    mkdir -p "$dir" && tmp=$(mktemp -d "$ASDF_DATA_DIR/python.XXXXXX") || return 1
+    # The import check catches a build that cannot run on this machine or lacks a common module.
+    if curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS" \
+        && grep -F " $asset" "$tmp/SHA256SUMS" > "$tmp/sum" \
+        && curl -fsSL -o "$tmp/$asset" "$base/$asset" \
+        && (cd "$tmp" && sha256sum -c --quiet sum) \
+        && tar -xzf "$tmp/$asset" -C "$tmp" \
+        && "$tmp/python/bin/python3" -c 'import bz2, ctypes, lzma, readline, sqlite3, ssl' \
+        && fix_python_build_config "$tmp/python" "$dir/$version" \
+        && mv -T "$tmp/python" "$dir/$version"; then
+        rm -rf "$tmp"
+    else
+        rm -rf "$tmp"
+        return 1
+    fi
+}
+
 manage_tool() {
     local tool=$1 latest
     if asdf plugin list 2>/dev/null | grep -qx "$tool"; then
@@ -279,8 +317,10 @@ manage_tool() {
     latest=$(latest_version "$tool")
     if asdf list "$tool" 2>/dev/null | sed 's/^[ *]*//' | grep -qx "$latest"; then
         log "[$tool] $latest already installed"
+    elif [ "$tool" = python ] && install_prebuilt_python "$latest"; then
+        log "[python] installed prebuilt $latest"
     else
-        log "[$tool] installing $latest (this can take a while for erlang/python)"
+        log "[$tool] installing $latest (this can take a while when it compiles from source)"
         asdf install "$tool" "$latest"
     fi
     asdf_set_global "$tool" "$latest"
@@ -456,7 +496,7 @@ setup_npm() {
 setup_n8n() {
     # n8n does not install on the newest Node.js, so it gets Node.js 24 and its own prefix, leaving the default alone.
     have asdf || { warn "[n8n] asdf not found, skipping"; return; }
-    local prefix="$HOME/.local/share/n8n" bin="$HOME/.local/bin/n8n" path version node
+    local prefix="$HOME/.local/share/n8n" bin="$HOME/.local/bin/n8n" path version node latest current=""
     path=$(command -v n8n 2>/dev/null || true)
     if [ -n "$path" ] && [ "$path" != "$bin" ]; then
         warn "[n8n] managed elsewhere ($path), not touching it"
@@ -465,7 +505,15 @@ setup_n8n() {
     version=$(asdf latest nodejs 24)
     asdf where nodejs "$version" >/dev/null 2>&1 || asdf install nodejs "$version"
     node="$(asdf where nodejs "$version")/bin"
-    log "[n8n] installing or updating, on Node.js $version"
+    latest=$(PATH="$node:$PATH" "$node/npm" view n8n version)
+    [ -f "$prefix/lib/node_modules/n8n/package.json" ] \
+        && current=$("$node/node" -p 'require(process.argv[1]).version' "$prefix/lib/node_modules/n8n/package.json")
+    # The launcher names the Node.js it uses, so a new Node.js 24 release also triggers a reinstall.
+    if [ -n "$latest" ] && [ "$current" = "$latest" ] && grep -qF "$node:" "$bin" 2>/dev/null; then
+        log "[n8n] $current is up to date"
+        return
+    fi
+    log "[n8n] installing $latest, on Node.js $version"
     PATH="$node:$PATH" "$node/npm" install -g --prefix "$prefix" --no-fund --no-audit --loglevel=error n8n@latest
     mkdir -p "$HOME/.local/bin"
     # shellcheck disable=SC2016 # $PATH and $@ are for the launcher to expand, not this script.
