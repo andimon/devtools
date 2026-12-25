@@ -118,7 +118,7 @@ jobs:
       - name: Headless run (fresh machine)
         run: |
           docker exec pi su pi -c './devtools --headless'
-          docker exec pi su pi -c '~/.asdf/shims/node --version && docker --version && kubectl version --client'
+          docker exec pi su pi -c 'export PATH="$HOME/.local/bin:$HOME/.asdf/shims:$PATH"; node --version && docker --version && kubectl version --client'
           for pkg in code sublime-merge claude-desktop rpi-imager docker-desktop flatpak; do
             if docker exec pi dpkg -s "$pkg" >/dev/null 2>&1; then echo "--headless installed $pkg"; exit 1; fi
           done
