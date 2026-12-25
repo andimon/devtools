@@ -1,6 +1,6 @@
 # devtools
 
-One script that installs or updates my development tools on a fresh Ubuntu machine, so every machine has the same setup.
+One script that installs or updates my development tools on a fresh Ubuntu or Raspberry Pi OS (64-bit) machine, so every machine has the same setup.
 
 ## Features
 

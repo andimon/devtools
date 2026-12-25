@@ -94,3 +94,69 @@ jobs:
 
       - name: Verify again
         run: *verify
+
+  install-debian-arm:
+    # Debian on ARM64 is the base of 64-bit Raspberry Pi OS, which has no hosted runner of its own.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    env:
+      GITHUB_API_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start a Debian container with a normal user
+        run: |
+          # Privileged because Flatpak sandboxes its install triggers.
+          docker run -d --name pi --privileged -e GITHUB_API_TOKEN -e DEBIAN_FRONTEND=noninteractive \
+            -v "$PWD:/repo:ro" -w /repo debian:trixie sleep infinity
+          docker exec pi sh -ec '
+            apt-get update -qq
+            apt-get install -y -qq sudo curl ca-certificates
+            useradd -m -s /bin/bash pi
+            echo "pi ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/pi'
+
+      - name: First run (fresh machine)
+        run: docker exec pi su pi -c ./devtools
+
+      - name: Verify everything is installed
+        run: &verify-arm |
+          cat > "$RUNNER_TEMP/verify.sh" <<'EOF'
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$HOME/.asdf/shims:$PATH"
+          check() { printf '%-16s' "$1"; shift; "$@" || { echo "FAILED"; exit 1; }; }
+
+          check erlang         erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]), halt().'
+          check elixir         elixir --version
+          check python         python --version
+          check nodejs         node --version
+          check rust           rustc --version
+          check pnpm           pnpm --version
+          check wrangler       wrangler --version
+          check n8n            n8n --version
+          check pdflatex       pdflatex --version
+          check bambu-studio   flatpak info com.bambulab.BambuStudio
+          check freecad        flatpak info org.freecad.FreeCAD
+          check obsidian       flatpak info md.obsidian.Obsidian
+          check claude         claude --version
+          check hermes         hermes --version
+          check docker-repo    grep -x 'URIs: https://download.docker.com/linux/debian' /etc/apt/sources.list.d/docker.sources
+          check docker         docker --version
+          check compose        docker compose version
+          check kubectl        kubectl version --client
+          check helm           helm version
+          check terraform      terraform version
+          check terragrunt     terragrunt --version
+          check aws            aws --version
+          check gh             gh --version
+          for pkg in code sublime-merge claude-desktop rpi-imager docker-desktop; do
+              check "$pkg" dpkg-query -W "$pkg"
+          done
+          EOF
+          docker cp "$RUNNER_TEMP/verify.sh" pi:/verify.sh
+          docker exec pi su pi -c 'bash /verify.sh'
+
+      - name: Second run (should be a no-op update)
+        run: docker exec pi su pi -c ./devtools
+
+      - name: Verify again
+        run: *verify-arm

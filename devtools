@@ -64,15 +64,24 @@ if [ "${#SELECTED[@]}" -gt 0 ]; then
 fi
 
 # Print the CPU architecture as Debian names it (amd64 or arm64), or die.
+# dpkg is asked first: 32-bit Raspberry Pi OS runs a 64-bit kernel, so uname alone would say arm64.
 cpu_arch() {
-    case "$(uname -m)" in
-        x86_64) echo amd64 ;;
-        aarch64|arm64) echo arm64 ;;
-        *) die "unsupported architecture $(uname -m)" ;;
+    local arch
+    arch=$(dpkg --print-architecture 2>/dev/null || uname -m)
+    case "$arch" in
+        amd64|x86_64) echo amd64 ;;
+        arm64|aarch64) echo arm64 ;;
+        *) die "unsupported architecture $arch (a 64-bit system is needed)" ;;
     esac
 }
 
-# Print the Ubuntu release codename (e.g. noble), for vendor repos that have one suite per release.
+# Print ubuntu or debian, for vendor repos that are separate for each. Raspberry Pi OS counts as debian.
+os_family() {
+    # shellcheck source=/dev/null
+    (. /etc/os-release && if [ -n "${UBUNTU_CODENAME:-}" ]; then echo ubuntu; else echo debian; fi)
+}
+
+# Print the Ubuntu or Debian release codename (e.g. noble, trixie), for vendor repos that have one suite per release.
 os_codename() {
     # shellcheck source=/dev/null
     (. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
@@ -354,9 +363,12 @@ setup_flatpak() {
         log "[flatpak] adding flathub remote"
         as_root flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
     fi
-    local app
+    local app available
+    available=$(flatpak remote-ls --system --app --columns=application flathub)
     for app in "${FLATPAK_APPS[@]}"; do
-        if flatpak info "$app" >/dev/null 2>&1; then
+        if ! grep -qxF "$app" <<<"$available"; then
+            warn "[flatpak] $app has no $(cpu_arch) build, skipping"
+        elif flatpak info "$app" >/dev/null 2>&1; then
             log "[flatpak] $app installed, updating"
             as_root flatpak update -y --noninteractive "$app"
         else
@@ -493,10 +505,11 @@ EOF
 
 # Docker's apt repository, used by Docker Engine and by Docker Desktop's dependencies.
 ensure_docker_repo() {
-    local label=$1 keyring=/etc/apt/keyrings/docker.asc
-    ensure_apt_repo "$label" Docker docker https://download.docker.com/linux/ubuntu/gpg "$keyring" cat <<EOF
+    local label=$1 keyring=/etc/apt/keyrings/docker.asc url
+    url="https://download.docker.com/linux/$(os_family)"
+    ensure_apt_repo "$label" Docker docker "$url/gpg" "$keyring" cat <<EOF
 Types: deb
-URIs: https://download.docker.com/linux/ubuntu
+URIs: $url
 Suites: $(os_codename)
 Components: stable
 Signed-By: $keyring
@@ -640,6 +653,7 @@ run_steps() {
     done
 }
 
+cpu_arch >/dev/null  # stop before changing anything on an unsupported machine
 run_steps "${EARLY_STEPS[@]}"
 ensure_asdf
 for t in "${ASDF_TOOLS[@]}"; do manage_tool "$t"; done
