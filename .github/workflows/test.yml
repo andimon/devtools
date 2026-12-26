@@ -88,6 +88,7 @@ jobs:
           check terraform      terraform version
           check terragrunt     terragrunt --version
           check aws            aws --version
+          check proton-drive   proton-drive version
 
       - name: Second run (should be a no-op update)
         run: ./devtools
@@ -157,6 +158,7 @@ jobs:
           check terraform      terraform version
           check terragrunt     terragrunt --version
           check aws            aws --version
+          check proton-drive   proton-drive version
           check gh             gh --version
           check tailscale      tailscale version
           for pkg in code sublime-merge claude-desktop rpi-imager docker-desktop; do
