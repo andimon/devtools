@@ -15,7 +15,7 @@ LATEX_PACKAGES=(texlive-latex-base texlive-latex-recommended texlive-latex-extra
 # EARLY_STEPS run before asdf and its tools, LATE_STEPS after.
 EARLY_STEPS=(system zsh)
 LATE_STEPS=(npm n8n productdoc-skill vscode sublime-merge gh 1password latex flatpak snap rpi-imager claude claude-desktop hermes
-            docker docker-desktop kubectl helm terraform terragrunt aws tailscale)
+            docker docker-desktop kubectl helm terraform terragrunt aws tailscale proton-drive)
 STEPS=("${EARLY_STEPS[@]}" "${LATE_STEPS[@]}")
 # Steps that only install desktop apps, skipped by --headless.
 DESKTOP_STEPS=(vscode sublime-merge flatpak snap rpi-imager claude-desktop docker-desktop)
@@ -668,6 +668,33 @@ Signed-By: $keyring
 EOF
     apt_install_or_upgrade tailscale tailscale
     log "[tailscale] if this machine is not connected yet, run 'sudo tailscale up' to log in"
+}
+
+setup_proton_drive() {
+    # Proton publishes a single binary; version.json lists the download and SHA-512 checksum for each platform.
+    local bin="$HOME/.local/bin/proton-drive" base=https://proton.me/download/drive/cli arch stable entry url sum tmp
+    if have proton-drive && [ "$(command -v proton-drive)" != "$bin" ]; then
+        warn "[proton-drive] managed elsewhere ($(command -v proton-drive)), not touching it"
+        return
+    fi
+    case "$(cpu_arch)" in amd64) arch=x64 ;; arm64) arch=arm64 ;; esac
+    # One release per line, then the first stable one.
+    stable=$(curl -fsSL "$base/version.json" | tr -d ' \n' | sed 's/{"CategoryName"/\n&/g' | grep -m1 '^{"CategoryName":"Stable"') \
+        || die "[proton-drive] could not determine latest release"
+    entry=$(grep -oE "\"$base/[0-9.]+/linux-$arch/proton-drive\",\"Sha512CheckSum\":\"[0-9a-f]{128}\"" <<<"$stable") \
+        || die "[proton-drive] no linux/$arch build in the latest release"
+    IFS='"' read -r _ url _ _ _ sum _ <<<"$entry"
+    if [ -x "$bin" ] && sha512sum -c --quiet <<<"$sum  $bin" >/dev/null 2>&1; then
+        log "[proton-drive] up to date"
+        return
+    fi
+    log "[proton-drive] installing to $bin (run 'proton-drive auth login' afterwards to sign in)"
+    tmp=$(mktemp -d)
+    curl -fsSL -o "$tmp/proton-drive" "$url"
+    sha512sum -c --quiet <<<"$sum  $tmp/proton-drive" || die "[proton-drive] checksum mismatch"
+    mkdir -p "${bin%/*}"
+    install -m 0755 "$tmp/proton-drive" "$bin"
+    rm -rf "$tmp"
 }
 
 # Run each enabled step through its setup_<step> function.
